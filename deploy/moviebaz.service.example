@@ -1,0 +1,16 @@
+[Unit]
+Description=MovieBaz web and catalog API
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/moviebaz
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/npm start
+Restart=on-failure
+RestartSec=5
+User=moviebaz
+Group=moviebaz
+
+[Install]
+WantedBy=multi-user.target

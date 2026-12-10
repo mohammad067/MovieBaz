@@ -3,13 +3,11 @@ import MovieGrid from "../components/MovieGrid";
 import SkeletonGrid from "../components/SkeletonGrid";
 import { Link } from "react-router-dom";
 import { ChevronRight } from "lucide-react";
-import { useError } from "../context/ErrorContext"; 
+import { useError } from "../context/error-context";
 
 import {
-  getPopularMovies,
   getTvShows,
   getNowPlayingMovies,
-  searchMulti as searchMovies,
   getTrending,
   getMovies,
 } from "../services/tmdb";
@@ -18,7 +16,6 @@ import Slider from "../components/Slider";
 import SkeletonSlider from "../components/SkeletonSlider";
 
 function Home() {
-  const [PopularMovies, setPopularMovies] = useState([]);
   const [nowPlayingMovies, setNowPlayingMovies] = useState([]);
   const [tvShows, setTvShows] = useState([]);
   const [trendingMovies, setTrendingMovies] = useState([]);
@@ -32,13 +29,13 @@ function Home() {
   useEffect(() => {
     const fetchHomeData = async () => {
       try {
-        const popular = await getPopularMovies();
-        const nowPlaying = await getNowPlayingMovies();
-        const tv = await getTvShows();
-        const trending = await getTrending();
-        const discoverMovies = await getMovies();
+        const [nowPlaying, tv, trending, discoverMovies] = await Promise.all([
+          getNowPlayingMovies(),
+          getTvShows(),
+          getTrending(),
+          getMovies(),
+        ]);
 
-        setPopularMovies(popular);
         setNowPlayingMovies(nowPlaying);
         setTvShows(tv);
         setTrendingMovies(trending);
@@ -53,7 +50,7 @@ function Home() {
     };
 
     fetchHomeData();
-  }, []);
+  }, [triggerError]);
 
 
   return (

@@ -1,0 +1,35 @@
+# Add these settings inside the nginx `http` block (or merge with mime.types).
+include /etc/nginx/mime.types;
+types {
+    video/x-matroska mkv;
+    application/vnd.apple.mpegurl m3u8;
+    video/mp2t ts;
+    text/vtt vtt;
+    application/x-subrip srt;
+}
+
+# Example media virtual host. Replace the domain and root before enabling it.
+server {
+    listen 443 ssl http2;
+    server_name s8.example.com;
+    root /var/www/s8;
+
+    # Keep the archive browsable only through MovieBaz, not as an open file index.
+    autoindex off;
+
+    location / {
+        try_files $uri =404;
+
+        # Required by hls.js and cross-origin WebVTT tracks.
+        add_header Access-Control-Allow-Origin "*" always;
+        add_header Access-Control-Allow-Methods "GET, HEAD, OPTIONS" always;
+        add_header Access-Control-Expose-Headers "Content-Length, Content-Range, Accept-Ranges" always;
+        add_header Accept-Ranges "bytes" always;
+
+        if ($request_method = OPTIONS) {
+            return 204;
+        }
+    }
+
+    # Add your existing ssl_certificate and ssl_certificate_key directives here.
+}

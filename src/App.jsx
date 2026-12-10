@@ -17,15 +17,18 @@ import MovieGrid from "./components/MovieGrid";
 
 import { searchMulti as searchMovies } from "./services/tmdb";
 import PageSeries from "./pages/PageSeries";
-import { ErrorProvider, useError } from "./context/ErrorContext";
+import { ErrorProvider } from "./context/ErrorContext";
+import { useError } from "./context/error-context";
 
 function AppContent() {
   const [searchResults, setSearchResults] = useState([]);
   const [hasSearched, setHasSearched] = useState(false);
   const location = useLocation();
-  const { globalError, clearError } = useError();
+  const { globalError, clearError, triggerError } = useError();
 
   useEffect(() => {
+    // Closing search results on navigation is an intentional UI synchronization.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setHasSearched(false);
   }, [location.pathname]);
 
@@ -44,9 +47,7 @@ function AppContent() {
       setHasSearched(true);
     } catch (error) {
       console.error(error);
-      setGlobalError({
-        message: "Check your internet connection and try again.",
-      });
+      triggerError("Check your internet connection and try again.");
     }
   };
   if (globalError) {

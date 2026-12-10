@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import SearchBar from "./SearchBar";
 import LogoName from "../assets/images/logo/title-moviebaz.png";
 import Logo from "../assets/images/logo/logo2.png";

@@ -1,16 +1,36 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { getDetails } from "../services/tmdb";
+import { getMediaMatch } from "../services/mediaCatalog";
 import { Swiper, SwiperSlide } from "swiper/react";
 
 import "swiper/css";
 import "swiper/css/navigation";
 import "swiper/css/pagination";
 
-import { Navigation, Pagination, FreeMode } from "swiper/modules";
+import { FreeMode } from "swiper/modules";
 import { Play, CalendarDays, Globe, X } from "lucide-react";
 
 import SkeletonDetails from "../components/SkeletonDetails";
+import VideoPlayer from "../components/VideoPlayer";
+
+function qualityScore(quality) {
+  const numeric = Number.parseInt(quality, 10);
+  return Number.isNaN(numeric) ? Number.MAX_SAFE_INTEGER : numeric;
+}
+
+function getPlayback(mediaEntry, type, seasonNumber, episodeNumber) {
+  if (!mediaEntry) return { sources: [], subtitles: [] };
+  if (type === "movie") return mediaEntry;
+
+  const season = mediaEntry.seasons?.find((item) => item.number === seasonNumber);
+  return (
+    season?.episodes?.find((item) => item.number === episodeNumber) ?? {
+      sources: [],
+      subtitles: [],
+    }
+  );
+}
 
 function MovieDetails() {
   const { id, type } = useParams();
@@ -19,6 +39,8 @@ function MovieDetails() {
   const [videos, setVideos] = useState([]);
   const [showPlayer, setShowPlayer] = useState(false);
   const [showTrailer, setShowTrailer] = useState(false);
+  const [mediaEntry, setMediaEntry] = useState(null);
+  const [selectedQuality, setSelectedQuality] = useState("");
 
   // TV States
   const [selectedSeason, setSelectedSeason] = useState(1);
@@ -30,9 +52,14 @@ function MovieDetails() {
 
   // Fetch Main Details
   useEffect(() => {
+    const controller = new AbortController();
+
     const fetchDetails = async () => {
       try {
         setLoading(true);
+        setError(false);
+        setMediaEntry(null);
+        setShowPlayer(false);
 
         const res = await getDetails(type, id);
 
@@ -46,15 +73,33 @@ function MovieDetails() {
 
           setSelectedSeason(firstSeason.season_number);
         }
+
+        try {
+          const releaseYear = (res.release_date || res.first_air_date || "").slice(0, 4);
+          const media = await getMediaMatch({
+            type,
+            title: res.title || res.name,
+            year: releaseYear,
+            signal: controller.signal,
+          });
+          setMediaEntry(media);
+        } catch (mediaError) {
+          if (mediaError.name !== "AbortError") {
+            console.warn("Media catalog is unavailable:", mediaError);
+          }
+        }
       } catch (err) {
-        console.error(err);
-        setError(true);
+        if (err.name !== "AbortError") {
+          console.error(err);
+          setError(true);
+        }
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     };
 
     fetchDetails();
+    return () => controller.abort();
   }, [id, type]);
 
   // Fetch Episodes When Season Changes
@@ -87,6 +132,20 @@ function MovieDetails() {
     fetchEpisodes();
   }, [selectedSeason, id, type]);
 
+  const currentPlayback = getPlayback(
+    mediaEntry,
+    type,
+    selectedSeason,
+    selectedEpisode,
+  );
+  const availableSources = [...(currentPlayback.sources ?? [])].sort(
+    (a, b) => qualityScore(a.quality) - qualityScore(b.quality),
+  );
+  const selectedSource =
+    availableSources.find((source) => source.quality === selectedQuality) ??
+    availableSources.at(-1) ??
+    null;
+
   if (loading) return <SkeletonDetails />;
 
   if (error || !data) {
@@ -111,17 +170,8 @@ function MovieDetails() {
   const trailerKey = trailer ? trailer.key : null;
   // ===============================================
 
-  // SmashyStream Player URL
-  const getEmbedUrl = () => {
-    if (type === "movie") {
-      return `https://embed.smashystream.com/playere.php?tmdb=${id}`;
-    } else {
-      return `https://embed.smashystream.com/playere.php?tmdb=${id}&season=${selectedSeason}&episode=${selectedEpisode}`;
-    }
-  };
-
   const handleWatch = () => {
-    setShowPlayer(true);
+    if (selectedSource) setShowPlayer(true);
   };
 
   const productionCountries = data.production_countries || [];
@@ -241,7 +291,9 @@ function MovieDetails() {
                       className="bg-stone-800 text-white px-4 py-2 rounded-lg border border-white/20"
                     >
                       {episodes.map((ep) => (
-                        <option key={ep.id}>قسمت {ep.episode_number}</option>
+                        <option key={ep.id} value={ep.episode_number}>
+                          قسمت {ep.episode_number}
+                        </option>
                       ))}
                     </select>
                   </div>
@@ -253,11 +305,33 @@ function MovieDetails() {
                 {/* Watch Now Button (فیلم کامل) */}
                 <button
                   onClick={handleWatch}
-                  className="inline-flex items-center gap-3 bg-red-600 hover:bg-red-700 active:bg-red-800 transition-all duration-300 text-white text-lg font-semibold px-8 py-3.5 rounded-2xl shadow-lg hover:shadow-xl hover:scale-105 w-fit"
+                  disabled={!selectedSource}
+                  className="inline-flex items-center gap-3 bg-red-600 hover:bg-red-700 active:bg-red-800 transition-all duration-300 text-white text-lg font-semibold px-8 py-3.5 rounded-2xl shadow-lg hover:shadow-xl hover:scale-105 w-fit disabled:cursor-not-allowed disabled:bg-stone-600 disabled:hover:scale-100"
                 >
-                  Watch Now
+                  {selectedSource ? "Watch Now" : "Not Available"}
                   <Play className="text-2xl" fill="white" />
                 </button>
+
+                {availableSources.length > 1 && (
+                  <label className="flex items-center gap-2 rounded-xl border border-white/20 bg-stone-800 px-3 text-sm text-slate-200">
+                    کیفیت
+                    <select
+                      value={selectedSource?.quality ?? ""}
+                      onChange={(event) => setSelectedQuality(event.target.value)}
+                      className="bg-transparent py-2 text-white outline-none"
+                    >
+                      {availableSources.map((source) => (
+                        <option
+                          key={`${source.quality}-${source.url}`}
+                          value={source.quality}
+                          className="bg-stone-900"
+                        >
+                          {source.quality}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
 
                 {/* Watch Trailer Button */}
                 {trailerKey ? (
@@ -292,8 +366,8 @@ function MovieDetails() {
       </div>
 
       {/* Player Modal - پخش کامل فیلم */}
-      {showPlayer && (
-        <div className="fixed inset-0 mt-0 bg-black/95 z-10 flex items-center justify-center p-4">
+      {showPlayer && selectedSource && (
+        <div className="fixed inset-0 mt-0 bg-black/95 z-[200] flex items-center justify-center p-4">
           <div className="relative w-full max-w-5xl">
             <button
               onClick={() => setShowPlayer(false)}
@@ -303,14 +377,11 @@ function MovieDetails() {
             </button>
 
             <div className="aspect-video bg-black rounded-2xl mt-16 overflow-hidden shadow-2xl">
-              <iframe
-                width="100%"
-                height="100%"
-                src={getEmbedUrl()}
-                frameBorder="0"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowFullScreen
-                referrerPolicy="no-referrer"
+              <VideoPlayer
+                source={selectedSource}
+                subtitles={currentPlayback.subtitles}
+                poster={backdropUrl}
+                title={title}
               />
             </div>
           </div>

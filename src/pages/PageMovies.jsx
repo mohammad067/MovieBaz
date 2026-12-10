@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { getMovies } from "../services/tmdb";
 import MovieCard from "../components/MovieCard";
 import SkeletonGrid from "../components/SkeletonGrid";
-import { useError } from "../context/ErrorContext"; 
+import { useError } from "../context/error-context";
 
 function PageMovies() {
 
@@ -43,7 +43,7 @@ const { triggerError } = useError();
     loadMovies();
 
     window.scrollTo({ top: 0, behavior: "smooth" });
-  }, [currentPage]);
+  }, [currentPage, triggerError]);
 
   function getPageNumbers() {
     const delta = 2;

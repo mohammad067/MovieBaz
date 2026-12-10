@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { getTvShows } from "../services/tmdb";
 import MovieCard from "../components/MovieCard";
 import SkeletonGrid from "../components/SkeletonGrid";
-import { useError } from "../context/ErrorContext"; 
+import { useError } from "../context/error-context";
 
 function PageSeries() {
   // لیست سریال‌های صفحه جاری ✅ تغییر: movies → series
@@ -44,7 +44,7 @@ const { triggerError } = useError();
     loadSeries(); // ✅ تغییر: loadMovies → loadSeries
 
     window.scrollTo({ top: 0, behavior: "smooth" });
-  }, [currentPage]);
+  }, [currentPage, triggerError]);
 
   function getPageNumbers() {
     const delta = 2;

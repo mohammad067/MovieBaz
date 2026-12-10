@@ -5,7 +5,7 @@ function Toast({ message, type = "success", onClose }) {
   useEffect(() => {
     const timer = setTimeout(onClose, 3000);
     return () => clearTimeout(timer);
-  }, []);
+  }, [onClose]);
 
   const colors = {
     success: "bg-green-700/70 border-green-500/80 text-green-300 transition-all duration-300",
