@@ -3,7 +3,7 @@ import express from "express";
 import { access } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { CatalogStore } from "./catalog-store.js";
+import { CatalogStore, matchHandler } from "./catalog-store.js";
 import { defaultCatalogPath, runIndexer } from "./indexer/index.js";
 
 const currentDirectory = path.dirname(fileURLToPath(import.meta.url));
@@ -51,16 +51,7 @@ app.get("/api/catalog/series", async (_request, response) => {
   response.json(catalog.series);
 });
 
-app.get("/api/catalog/match", async (request, response) => {
-  const { type, title, year } = request.query;
-  if (!title || !["movie", "tv"].includes(type)) {
-    return response.status(400).json({ message: "type (movie|tv) and title are required" });
-  }
-
-  const match = await store.findMatch({ type, title, year });
-  if (!match) return response.status(404).json({ message: "Media not found in catalog" });
-  return response.json(match);
-});
+app.get("/api/catalog/match", matchHandler(store));
 
 if (process.env.NODE_ENV === "production") {
   const distPath = path.join(projectRoot, "dist");

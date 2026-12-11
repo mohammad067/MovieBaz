@@ -1,12 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 
-const MIME_TYPES = {
-  mp4: "video/mp4",
-  webm: "video/webm",
-  mkv: "video/x-matroska",
-  m3u8: "application/vnd.apple.mpegurl",
-};
-
 function VideoPlayer({ source, subtitles = [], poster, title }) {
   const videoRef = useRef(null);
   const [playbackError, setPlaybackError] = useState("");
@@ -42,7 +35,9 @@ function VideoPlayer({ source, subtitles = [], poster, title }) {
       video.load();
     }
 
-    setupPlayback();
+    setupPlayback().catch(() => {
+      if (!cancelled) setPlaybackError("راه‌اندازی پخش ناموفق بود.");
+    });
 
     return () => {
       cancelled = true;
@@ -63,7 +58,7 @@ function VideoPlayer({ source, subtitles = [], poster, title }) {
         playsInline
         preload="metadata"
         poster={poster}
-        className="h-full w-full bg-black"
+        className="aspect-video max-h-[70vh] w-full bg-black"
         onError={() =>
           setPlaybackError(
             source.container === "mkv"
@@ -72,9 +67,6 @@ function VideoPlayer({ source, subtitles = [], poster, title }) {
           )
         }
       >
-        {!source.url.toLowerCase().includes(".m3u8") && (
-          <source src={source.url} type={MIME_TYPES[source.container]} />
-        )}
         {subtitles
           .filter((subtitle) => subtitle.format === "vtt")
           .map((subtitle, index) => (
@@ -93,6 +85,7 @@ function VideoPlayer({ source, subtitles = [], poster, title }) {
       {playbackError && (
         <p className="bg-red-950 px-4 py-3 text-center text-sm text-red-200" role="alert">
           {playbackError}
+          {" "}<a className="underline" href={source.url}>باز کردن فایل اصلی</a>
         </p>
       )}
       <p className="sr-only">در حال پخش {title}</p>

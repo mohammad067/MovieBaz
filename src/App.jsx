@@ -11,6 +11,7 @@ import Footer from "./components/Footer";
 import Navbar from "./components/Navbar";
 
 import Home from "./pages/Home";
+import Archive from "./pages/Archive";
 import MovieDetails from "./pages/MovieDetails";
 import PageMovies from "./pages/PageMovies";
 import MovieGrid from "./components/MovieGrid";
@@ -61,6 +62,7 @@ function AppContent() {
           </h1>
 
           <p className="text-sm text-red-200/80">{globalError.message}</p>
+          <a className="block mt-4 underline" href="/archive">ورود به آرشیو پخش</a>
           <button
             onClick={() => {
               clearError();
@@ -99,6 +101,7 @@ function AppContent() {
         <Route path="/" element={<Navigate to="/home" />} />
 
         <Route path="/home" element={<Home />} />
+        <Route path="/archive/:id?" element={<Archive />} />
         <Route path="/movies" element={<PageMovies />} />
         <Route path="/series" element={<PageSeries />} />
 

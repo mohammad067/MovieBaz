@@ -1,6 +1,17 @@
 import { readFile, stat } from "node:fs/promises";
 import { normalizeTitle } from "./indexer/catalog-builder.js";
 
+export function matchHandler(store) {
+  return async (request, response) => {
+    const { type, title, year } = request.query;
+    if (typeof title !== "string" || !title.trim() || !["tv", "movie"].includes(type)) {
+      return response.status(400).json({ message: "type and title are required" });
+    }
+    const match = await store.findMatch({ type, title, year });
+    return match ? response.json(match) : response.status(404).json({ message: "Media not found in catalog" });
+  };
+}
+
 export class CatalogStore {
   constructor(catalogPath) {
     this.catalogPath = catalogPath;

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { getDetails } from "../services/tmdb";
-import { getMediaMatch } from "../services/mediaCatalog";
+import { featureSources, getMediaMatch } from "../services/mediaCatalog";
 import { Swiper, SwiperSlide } from "swiper/react";
 
 import "swiper/css";
@@ -138,7 +138,7 @@ function MovieDetails() {
     selectedSeason,
     selectedEpisode,
   );
-  const availableSources = [...(currentPlayback.sources ?? [])].sort(
+  const availableSources = featureSources(currentPlayback).sort(
     (a, b) => qualityScore(a.quality) - qualityScore(b.quality),
   );
   const selectedSource =
@@ -376,7 +376,7 @@ function MovieDetails() {
               <X className="size-10 text-white hover:text-red-500" />
             </button>
 
-            <div className="aspect-video bg-black rounded-2xl mt-16 overflow-hidden shadow-2xl">
+            <div className="bg-black rounded-2xl mt-16 shadow-2xl">
               <VideoPlayer
                 source={selectedSource}
                 subtitles={currentPlayback.subtitles}

@@ -1,3 +1,7 @@
+export function featureSources(item) {
+  return (item?.sources || []).filter(source => !/(^|[._ -])(trailer|teaser|sample)([._ -]|$)/i.test(source.fileName));
+}
+
 export async function getMediaMatch({ type, title, year, signal }) {
   if (!title) return null;
 

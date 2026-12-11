@@ -1,7 +1,8 @@
 {
+  "functions": { "api/**/*.js": { "includeFiles": "server/data/catalog.json" } },
   "rewrites": [
     {
-      "source": "/(.*)",
+      "source": "/((?!api/|assets/).*)",
       "destination": "/index.html"
     }
   ]

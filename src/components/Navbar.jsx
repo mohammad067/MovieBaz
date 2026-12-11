@@ -77,6 +77,9 @@ function Navbar({ onSearch }) {
               <NavLink to="/movies" className={linkClass}>
                 Movies
               </NavLink>
+              <NavLink to="/archive" className={linkClass}>
+                آرشیو پخش
+              </NavLink>
               <NavLink to="/series" className={linkClass}>
                 Series
               </NavLink>
@@ -185,6 +188,7 @@ function Navbar({ onSearch }) {
             >
               Series
             </NavLink>
+            <NavLink to="/archive" className={mobileLinkClass} onClick={() => setMobileMenuOpen(false)}>آرشیو پخش</NavLink>
 
           </div>
         )}
