@@ -3,11 +3,11 @@ import { normalizeTitle } from "./indexer/catalog-builder.js";
 
 export function matchHandler(store) {
   return async (request, response) => {
-    const { type, title, year } = request.query;
+    const { type, title, originalTitle, year } = request.query;
     if (typeof title !== "string" || !title.trim() || !["tv", "movie"].includes(type)) {
       return response.status(400).json({ message: "type and title are required" });
     }
-    const match = await store.findMatch({ type, title, year });
+    const match = await store.findMatch({ type, title, originalTitle, year });
     return match ? response.json(match) : response.status(404).json({ message: "Media not found in catalog" });
   };
 }
@@ -28,16 +28,15 @@ export class CatalogStore {
     return this.catalog;
   }
 
-  async findMatch({ type, title, year }) {
+  async findMatch({ type, title, originalTitle, year }) {
     const catalog = await this.getCatalog();
     const collection = type === "tv" ? catalog.series : catalog.movies;
-    const normalized = normalizeTitle(title ?? "");
+    const key = value => normalizeTitle(value.replaceAll("&", " and ")).replaceAll(" ", "");
+    const names = [title, originalTitle].filter(name => typeof name === "string" && name.trim()).map(key);
     const numericYear = year ? Number(year) : null;
-    const titleMatches = collection.filter((item) => item.normalizedTitle === normalized);
-
-    if (!titleMatches.length) return null;
-    if (!numericYear) return titleMatches[0];
-
-    return titleMatches.find((item) => item.year === numericYear) ?? titleMatches[0];
+    const titleMatches = collection.filter(item => names.includes(key(item.title)));
+    const exact = titleMatches.filter(item => numericYear && item.year === numericYear);
+    if (exact.length === 1) return exact[0];
+    return titleMatches.length === 1 ? titleMatches[0] : null;
   }
 }

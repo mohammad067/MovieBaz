@@ -3,7 +3,13 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { buildCatalogFromFilesystem } from "./catalog-builder.js";
+import { buildCatalogFromFilesystem, linksFromDirectoryListing } from "./catalog-builder.js";
+
+test("nginx truncated labels preserve full decoded media names and encoded URLs", () => {
+  const [file] = linksFromDirectoryListing('<a href="../">../</a><a href="A%20Long.S01E04.720p.mkv">A Long.S01E...&gt;</a>', 'https://media.example.com/series/S01/');
+  assert.equal(file.name, 'A Long.S01E04.720p.mkv');
+  assert.equal(file.url, 'https://media.example.com/series/S01/A%20Long.S01E04.720p.mkv');
+});
 
 test("filesystem indexer groups movie qualities and series episodes", async (context) => {
   const mediaRoot = await mkdtemp(path.join(os.tmpdir(), "moviebaz-indexer-"));

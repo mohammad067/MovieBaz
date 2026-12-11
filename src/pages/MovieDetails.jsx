@@ -40,6 +40,7 @@ function MovieDetails() {
   const [showPlayer, setShowPlayer] = useState(false);
   const [showTrailer, setShowTrailer] = useState(false);
   const [mediaEntry, setMediaEntry] = useState(null);
+  const [catalogError, setCatalogError] = useState(false);
   const [selectedQuality, setSelectedQuality] = useState("");
 
   // TV States
@@ -59,9 +60,11 @@ function MovieDetails() {
         setLoading(true);
         setError(false);
         setMediaEntry(null);
+        setCatalogError(false);
         setShowPlayer(false);
 
         const res = await getDetails(type, id);
+        if (controller.signal.aborted) return;
 
         setData(res);
         setVideos(res.videos?.results || []);
@@ -79,12 +82,14 @@ function MovieDetails() {
           const media = await getMediaMatch({
             type,
             title: res.title || res.name,
+            originalTitle: res.original_title || res.original_name,
             year: releaseYear,
             signal: controller.signal,
           });
           setMediaEntry(media);
         } catch (mediaError) {
           if (mediaError.name !== "AbortError") {
+            setCatalogError(true);
             console.warn("Media catalog is unavailable:", mediaError);
           }
         }
@@ -308,7 +313,7 @@ function MovieDetails() {
                   disabled={!selectedSource}
                   className="inline-flex items-center gap-3 bg-red-600 hover:bg-red-700 active:bg-red-800 transition-all duration-300 text-white text-lg font-semibold px-8 py-3.5 rounded-2xl shadow-lg hover:shadow-xl hover:scale-105 w-fit disabled:cursor-not-allowed disabled:bg-stone-600 disabled:hover:scale-100"
                 >
-                  {selectedSource ? "Watch Now" : "Not Available"}
+                  {selectedSource ? "Watch Now" : catalogError ? "دریافت آرشیو ناموفق بود" : "فایل پخش در آرشیو پیدا نشد"}
                   <Play className="text-2xl" fill="white" />
                 </button>
 

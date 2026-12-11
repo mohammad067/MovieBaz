@@ -231,7 +231,7 @@ export async function buildCatalogFromFilesystem({ mediaRoot, publicBaseUrl }) {
   return createCatalog(movies, series, "filesystem");
 }
 
-function linksFromDirectoryListing(html, directoryUrl) {
+export function linksFromDirectoryListing(html, directoryUrl) {
   const links = [];
   const anchorPattern = /<a\s+href="([^"]+)">([^<]*)<\/a>/gi;
   let match;
@@ -239,10 +239,13 @@ function linksFromDirectoryListing(html, directoryUrl) {
   while ((match = anchorPattern.exec(html))) {
     const href = htmlDecode(match[1]);
     if (href === "../" || href.startsWith("?")) continue;
-    const displayName = htmlDecode(match[2]).trim();
+    // nginx shortens long anchor labels. Only the href retains the filename and extension.
+    const url = new URL(href, directoryUrl);
+    if (url.origin !== new URL(directoryUrl).origin || !url.href.startsWith(directoryUrl)) continue;
+    const name = decodeURIComponent(url.pathname.replace(/\/$/, "").split("/").at(-1));
     links.push({
-      name: displayName.replace(/\/$/, ""),
-      url: new URL(href, directoryUrl).href,
+      name,
+      url: url.href,
       isDirectory: href.endsWith("/"),
     });
   }
@@ -269,8 +272,12 @@ async function fetchText(url, attempts = 3) {
   throw new Error(`Failed to read ${url}: ${lastError?.message ?? "unknown error"}`);
 }
 
-async function readRemoteDirectory(url) {
+async function readRemoteDirectory(url, required = false) {
   const html = await fetchText(url);
+  if (!/<h1>Index of /i.test(html)) {
+    if (required) throw new Error(`Missing nginx directory listing: ${url}`);
+    return [];
+  }
   return linksFromDirectoryListing(html, url);
 }
 
@@ -292,10 +299,10 @@ async function mapLimit(items, limit, mapper) {
 
 export async function buildCatalogFromRemote({ publicBaseUrl }) {
   const baseUrl = publicBaseUrl.replace(/\/$/, "");
-  const movieFolders = (await readRemoteDirectory(`${baseUrl}/movie/`)).filter(
+  const movieFolders = (await readRemoteDirectory(`${baseUrl}/movie/`, true)).filter(
     (entry) => entry.isDirectory,
   );
-  const seriesFolders = (await readRemoteDirectory(`${baseUrl}/series/`)).filter(
+  const seriesFolders = (await readRemoteDirectory(`${baseUrl}/series/`, true)).filter(
     (entry) => entry.isDirectory,
   );
 

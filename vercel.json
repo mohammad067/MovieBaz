@@ -1,4 +1,5 @@
 {
+  "buildCommand": "node server/indexer/refresh-preview.js && npm run build",
   "functions": { "api/**/*.js": { "includeFiles": "server/data/catalog.json" } },
   "rewrites": [
     {
