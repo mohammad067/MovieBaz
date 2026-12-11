@@ -308,6 +308,12 @@ function MovieDetails() {
               {/* ==================== دکمه‌های پخش ==================== */}
               <div className="flex flex-wrap gap-3 mt-4">
                 {/* Watch Now Button (فیلم کامل) */}
+                {!selectedSource && mediaEntry?.publisherUrl ? (
+                  <a href={mediaEntry.publisherUrl} target="_blank" rel="noopener noreferrer"
+                    className="inline-flex items-center gap-3 rounded-2xl bg-red-600 px-8 py-3.5 text-lg font-semibold hover:bg-red-700">
+                    مشاهدهٔ نسخه‌ها در هکس <Play fill="white" />
+                  </a>
+                ) : (
                 <button
                   onClick={handleWatch}
                   disabled={!selectedSource}
@@ -316,6 +322,7 @@ function MovieDetails() {
                   {selectedSource ? "Watch Now" : catalogError ? "دریافت آرشیو ناموفق بود" : "فایل پخش در آرشیو پیدا نشد"}
                   <Play className="text-2xl" fill="white" />
                 </button>
+                )}
 
                 {availableSources.length > 1 && (
                   <label className="flex items-center gap-2 rounded-xl border border-white/20 bg-stone-800 px-3 text-sm text-slate-200">

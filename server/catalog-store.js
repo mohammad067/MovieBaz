@@ -1,5 +1,6 @@
 import { readFile, stat } from "node:fs/promises";
 import { normalizeTitle } from "./indexer/catalog-builder.js";
+import { findHubMovieFolder } from "./hub-folder.js";
 
 export function matchHandler(store) {
   return async (request, response) => {
@@ -8,6 +9,17 @@ export function matchHandler(store) {
       return response.status(400).json({ message: "type and title are required" });
     }
     const match = await store.findMatch({ type, title, originalTitle, year });
+    if (type === "movie" && !match?.sources?.some(s => !/(^|[._ -])(trailer|teaser|sample)([._ -]|$)/i.test(s.fileName))) {
+      try {
+        const publisherUrl = await findHubMovieFolder({ title, originalTitle, year });
+        if (publisherUrl) {
+          response.setHeader("Cache-Control", "public, s-maxage=1800");
+          return response.json({ ...match, type, title, publisherUrl });
+        }
+      } catch {
+        return response.status(503).json({ message: "Publisher lookup unavailable" });
+      }
+    }
     return match ? response.json(match) : response.status(404).json({ message: "Media not found in catalog" });
   };
 }
