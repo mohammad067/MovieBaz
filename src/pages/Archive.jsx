@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import VideoPlayer from "../components/VideoPlayer";
+import PlaybackPicker from "../components/PlaybackPicker";
 import { featureSources } from "../services/mediaCatalog";
 
 const fieldClass = "rounded bg-stone-800 p-2 text-white border border-stone-600";
@@ -11,8 +11,6 @@ function ArchivePlayer({ item }) {
   const [episodeNumber, setEpisode] = useState(season?.episodes[0]?.number);
   const episode = season?.episodes.find(e => e.number === episodeNumber);
   const sources = featureSources(episode ?? item);
-  const [url, setUrl] = useState("");
-  const source = sources.find(s => s.url === url) ?? sources.find(s => s.container === "mp4") ?? sources[0];
   return <>
     <Link to="/archive" className="underline">بازگشت به آرشیو</Link>
     <h1 className="my-4 text-3xl font-bold">{item.title}</h1>
@@ -27,11 +25,9 @@ function ArchivePlayer({ item }) {
           {season.episodes.map(e => <option key={e.number}>{e.number}</option>)}
         </select></label>
       </>}
-      {source && <label>کیفیت <select className={fieldClass} value={source.url} onChange={event => setUrl(event.target.value)}>
-        {sources.map(s => <option key={s.url} value={s.url}>{s.quality} ({s.container})</option>)}
-      </select></label>}
     </div>
-    {source ? <VideoPlayer source={source} title={item.title} subtitles={(episode ?? item).subtitles} /> : <p>هنوز فایل پخش این عنوان موجود نیست.</p>}
+    <PlaybackPicker key={`${seasonNumber}-${episodeNumber}`} sources={sources} title={item.title}
+      subtitles={(episode ?? item).subtitles} unavailable="هنوز فایل پخش این عنوان موجود نیست." />
   </>;
 }
 

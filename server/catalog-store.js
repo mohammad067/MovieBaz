@@ -1,6 +1,6 @@
 import { readFile, stat } from "node:fs/promises";
 import { normalizeTitle } from "./indexer/catalog-builder.js";
-import { findHubMovieFolder } from "./hub-folder.js";
+import { findHubMovieSources } from "./hub-folder.js";
 
 export function matchHandler(store) {
   return async (request, response) => {
@@ -11,10 +11,10 @@ export function matchHandler(store) {
     const match = await store.findMatch({ type, title, originalTitle, year });
     if (type === "movie" && !match?.sources?.some(s => !/(^|[._ -])(trailer|teaser|sample)([._ -]|$)/i.test(s.fileName))) {
       try {
-        const publisherUrl = await findHubMovieFolder({ title, originalTitle, year });
-        if (publisherUrl) {
+        const media = await findHubMovieSources({ title, originalTitle, year });
+        if (media) {
           response.setHeader("Cache-Control", "public, s-maxage=1800");
-          return response.json({ ...match, type, title, publisherUrl });
+          return response.json({ ...match, type, title, ...media });
         }
       } catch {
         return response.status(503).json({ message: "Publisher lookup unavailable" });

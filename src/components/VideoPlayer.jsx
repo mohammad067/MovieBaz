@@ -62,7 +62,7 @@ function VideoPlayer({ source, subtitles = [], poster, title }) {
         onError={() =>
           setPlaybackError(
             source.container === "mkv"
-              ? "این مرورگر از کدک فایل MKV پشتیبانی نمی‌کند؛ نسخه MP4 یا HLS لازم است."
+              ? "پخش این فایل MKV ممکن نشد. دسترسی شبکه و پشتیبانی مرورگر از کدک فایل را بررسی کن یا نسخهٔ دیگری را انتخاب کن."
               : "مرورگر نتوانست این فایل را پخش کند.",
           )
         }
@@ -85,7 +85,6 @@ function VideoPlayer({ source, subtitles = [], poster, title }) {
       {playbackError && (
         <p className="bg-red-950 px-4 py-3 text-center text-sm text-red-200" role="alert">
           {playbackError}
-          {" "}<a className="underline" href={source.url}>باز کردن فایل اصلی</a>
         </p>
       )}
       <p className="sr-only">در حال پخش {title}</p>

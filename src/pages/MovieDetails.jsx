@@ -9,10 +9,10 @@ import "swiper/css/navigation";
 import "swiper/css/pagination";
 
 import { FreeMode } from "swiper/modules";
-import { Play, CalendarDays, Globe, X } from "lucide-react";
+import { CalendarDays, Globe, X } from "lucide-react";
 
 import SkeletonDetails from "../components/SkeletonDetails";
-import VideoPlayer from "../components/VideoPlayer";
+import PlaybackPicker from "../components/PlaybackPicker";
 
 function qualityScore(quality) {
   const numeric = Number.parseInt(quality, 10);
@@ -37,11 +37,9 @@ function MovieDetails() {
 
   const [data, setData] = useState(null);
   const [videos, setVideos] = useState([]);
-  const [showPlayer, setShowPlayer] = useState(false);
   const [showTrailer, setShowTrailer] = useState(false);
   const [mediaEntry, setMediaEntry] = useState(null);
   const [catalogError, setCatalogError] = useState(false);
-  const [selectedQuality, setSelectedQuality] = useState("");
 
   // TV States
   const [selectedSeason, setSelectedSeason] = useState(1);
@@ -61,7 +59,6 @@ function MovieDetails() {
         setError(false);
         setMediaEntry(null);
         setCatalogError(false);
-        setShowPlayer(false);
 
         const res = await getDetails(type, id);
         if (controller.signal.aborted) return;
@@ -146,10 +143,6 @@ function MovieDetails() {
   const availableSources = featureSources(currentPlayback).sort(
     (a, b) => qualityScore(a.quality) - qualityScore(b.quality),
   );
-  const selectedSource =
-    availableSources.find((source) => source.quality === selectedQuality) ??
-    availableSources.at(-1) ??
-    null;
 
   if (loading) return <SkeletonDetails />;
 
@@ -175,9 +168,6 @@ function MovieDetails() {
   const trailerKey = trailer ? trailer.key : null;
   // ===============================================
 
-  const handleWatch = () => {
-    if (selectedSource) setShowPlayer(true);
-  };
 
   const productionCountries = data.production_countries || [];
 
@@ -307,43 +297,9 @@ function MovieDetails() {
 
               {/* ==================== دکمه‌های پخش ==================== */}
               <div className="flex flex-wrap gap-3 mt-4">
-                {/* Watch Now Button (فیلم کامل) */}
-                {!selectedSource && mediaEntry?.publisherUrl ? (
-                  <a href={mediaEntry.publisherUrl} target="_blank" rel="noopener noreferrer"
-                    className="inline-flex items-center gap-3 rounded-2xl bg-red-600 px-8 py-3.5 text-lg font-semibold hover:bg-red-700">
-                    مشاهدهٔ نسخه‌ها در هکس <Play fill="white" />
-                  </a>
-                ) : (
-                <button
-                  onClick={handleWatch}
-                  disabled={!selectedSource}
-                  className="inline-flex items-center gap-3 bg-red-600 hover:bg-red-700 active:bg-red-800 transition-all duration-300 text-white text-lg font-semibold px-8 py-3.5 rounded-2xl shadow-lg hover:shadow-xl hover:scale-105 w-fit disabled:cursor-not-allowed disabled:bg-stone-600 disabled:hover:scale-100"
-                >
-                  {selectedSource ? "Watch Now" : catalogError ? "دریافت آرشیو ناموفق بود" : "فایل پخش در آرشیو پیدا نشد"}
-                  <Play className="text-2xl" fill="white" />
-                </button>
-                )}
-
-                {availableSources.length > 1 && (
-                  <label className="flex items-center gap-2 rounded-xl border border-white/20 bg-stone-800 px-3 text-sm text-slate-200">
-                    کیفیت
-                    <select
-                      value={selectedSource?.quality ?? ""}
-                      onChange={(event) => setSelectedQuality(event.target.value)}
-                      className="bg-transparent py-2 text-white outline-none"
-                    >
-                      {availableSources.map((source) => (
-                        <option
-                          key={`${source.quality}-${source.url}`}
-                          value={source.quality}
-                          className="bg-stone-900"
-                        >
-                          {source.quality}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                )}
+                <PlaybackPicker key={`${type}-${id}-${selectedSeason}-${selectedEpisode}`} sources={availableSources}
+                  subtitles={currentPlayback.subtitles} title={title} poster={backdropUrl}
+                  unavailable={catalogError ? "دریافت آرشیو ناموفق بود" : "فایل پخش در آرشیو پیدا نشد"} />
 
                 {/* Watch Trailer Button */}
                 {trailerKey ? (
@@ -376,29 +332,6 @@ function MovieDetails() {
           </div>
         </div>
       </div>
-
-      {/* Player Modal - پخش کامل فیلم */}
-      {showPlayer && selectedSource && (
-        <div className="fixed inset-0 mt-0 bg-black/95 z-[200] flex items-center justify-center p-4">
-          <div className="relative w-full max-w-5xl">
-            <button
-              onClick={() => setShowPlayer(false)}
-              className="absolute top-12 right-2 bg-slate-500 rounded-full transition-colors z-50 "
-            >
-              <X className="size-10 text-white hover:text-red-500" />
-            </button>
-
-            <div className="bg-black rounded-2xl mt-16 shadow-2xl">
-              <VideoPlayer
-                source={selectedSource}
-                subtitles={currentPlayback.subtitles}
-                poster={backdropUrl}
-                title={title}
-              />
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Trailer Modal - پخش تریلر */}
       {showTrailer && trailerKey && (
