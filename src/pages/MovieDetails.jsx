@@ -143,6 +143,7 @@ function MovieDetails() {
   const availableSources = featureSources(currentPlayback).sort(
     (a, b) => qualityScore(a.quality) - qualityScore(b.quality),
   );
+  const qualities = [...new Set(availableSources.map(source => source.quality).filter(Boolean))];
 
   if (loading) return <SkeletonDetails />;
 
@@ -296,6 +297,16 @@ function MovieDetails() {
               )}
 
               {/* ==================== دکمه‌های پخش ==================== */}
+              {qualities.length > 0 && (
+                <div dir="rtl" className="flex w-fit max-w-full flex-wrap items-center gap-2 text-sm">
+                  <span className="text-slate-300">کیفیت‌های موجود:</span>
+                  {qualities.map(quality => (
+                    <span key={quality} className="rounded-md bg-white/10 px-2 py-1 font-medium">
+                      <bdi>{quality === "original" ? "نسخهٔ اصلی" : quality}</bdi>
+                    </span>
+                  ))}
+                </div>
+              )}
               <div className="flex flex-wrap gap-3 mt-4">
                 <PlaybackPicker key={`${type}-${id}-${selectedSeason}-${selectedEpisode}`} sources={availableSources}
                   subtitles={currentPlayback.subtitles} title={title} poster={backdropUrl}
