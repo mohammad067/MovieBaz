@@ -19,32 +19,21 @@ function qualityScore(quality) {
   return Number.isNaN(numeric) ? Number.MAX_SAFE_INTEGER : numeric;
 }
 
-function getPlayback(mediaEntry, type, seasonNumber, episodeNumber) {
-  if (!mediaEntry) return { sources: [], subtitles: [] };
-  if (type === "movie") return mediaEntry;
-
-  const season = mediaEntry.seasons?.find((item) => item.number === seasonNumber);
-  return (
-    season?.episodes?.find((item) => item.number === episodeNumber) ?? {
-      sources: [],
-      subtitles: [],
-    }
-  );
-}
-
 function MovieDetails() {
   const { id, type } = useParams();
+  return <Details key={type + id} id={id} type={type} />;
+}
 
+function Details({ id, type }) {
   const [data, setData] = useState(null);
   const [videos, setVideos] = useState([]);
   const [showTrailer, setShowTrailer] = useState(false);
   const [mediaEntry, setMediaEntry] = useState(null);
-  const [catalogError, setCatalogError] = useState(false);
 
   // TV States
   const [selectedSeason, setSelectedSeason] = useState(1);
   const [selectedEpisode, setSelectedEpisode] = useState(1);
-  const [episodes, setEpisodes] = useState([]);
+  const [seasonData, setSeasonData] = useState(null);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -57,9 +46,6 @@ function MovieDetails() {
       try {
         setLoading(true);
         setError(false);
-        setMediaEntry(null);
-        setCatalogError(false);
-
         const res = await getDetails(type, id);
         if (controller.signal.aborted) return;
 
@@ -72,23 +58,6 @@ function MovieDetails() {
             res.seasons.find((s) => s.season_number > 0) || res.seasons[0];
 
           setSelectedSeason(firstSeason.season_number);
-        }
-
-        try {
-          const releaseYear = (res.release_date || res.first_air_date || "").slice(0, 4);
-          const media = await getMediaMatch({
-            type,
-            title: res.title || res.name,
-            originalTitle: res.original_title || res.original_name,
-            year: releaseYear,
-            signal: controller.signal,
-          });
-          setMediaEntry(media);
-        } catch (mediaError) {
-          if (mediaError.name !== "AbortError") {
-            setCatalogError(true);
-            console.warn("Media catalog is unavailable:", mediaError);
-          }
         }
       } catch (err) {
         if (err.name !== "AbortError") {
@@ -104,42 +73,51 @@ function MovieDetails() {
     return () => controller.abort();
   }, [id, type]);
 
-  // Fetch Episodes When Season Changes
+  const selectedSeasonInfo = data?.seasons?.find(season => season.season_number === selectedSeason);
+  const episodes = seasonData?.season === selectedSeason ? seasonData.episodes :
+    Array.from({ length: selectedSeasonInfo?.episode_count ?? 0 }, (_, i) => ({ episode_number: i + 1 }));
+
   useEffect(() => {
-    const fetchEpisodes = async () => {
-      if (type !== "tv") return;
-
+    if (type !== "tv" || !selectedSeasonInfo) return;
+    const controller = new AbortController();
+    async function fetchEpisodes() {
       try {
-        const res = await fetch(
-          `https://api.themoviedb.org/3/tv/${id}/season/${selectedSeason}?api_key=${
-            import.meta.env.VITE_TMDB_API_KEY
-          }&language=en-US`,
+        const response = await fetch(
+          `https://api.themoviedb.org/3/tv/${id}/season/${selectedSeason}?api_key=${import.meta.env.VITE_TMDB_API_KEY}&language=en-US`,
+          { signal: controller.signal },
         );
-
-        const seasonData = await res.json();
-
-        const eps = seasonData.episodes || [];
-
-        setEpisodes(eps);
-
-        // Auto select first episode
-        if (eps.length > 0) {
-          setSelectedEpisode(eps[0].episode_number);
+        if (!response.ok) return;
+        const { episodes } = await response.json();
+        if (!controller.signal.aborted && episodes?.length) {
+          setSeasonData({ season: selectedSeason, episodes });
+          setSelectedEpisode(current => episodes.some(ep => ep.episode_number === current) ? current : episodes[0].episode_number);
         }
       } catch (err) {
-        console.error(err);
+        if (!controller.signal.aborted) console.warn("Season details unavailable", err);
       }
-    };
-
+    }
     fetchEpisodes();
-  }, [selectedSeason, id, type]);
+    return () => controller.abort();
+  }, [selectedSeason, selectedSeasonInfo, id, type]);
 
-  const currentPlayback = getPlayback(
-    mediaEntry,
-    type,
-    selectedSeason,
-    selectedEpisode,
-  );
+  const selection = type === "tv" ? `${selectedSeason}-${selectedEpisode}` : "movie";
+  useEffect(() => {
+    if (!data) return;
+    const controller = new AbortController();
+    getMediaMatch({
+      type, title: data.title || data.name, originalTitle: data.original_title || data.original_name,
+      year: (data.release_date || data.first_air_date || "").slice(0, 4),
+      season: selectedSeason, episode: selectedEpisode, episodeCount: selectedSeasonInfo?.episode_count, signal: controller.signal,
+    }).then(playback => {
+      if (!controller.signal.aborted) setMediaEntry({ selection, playback });
+    }).catch(() => {
+      if (!controller.signal.aborted) setMediaEntry({ selection, error: true });
+    });
+    return () => controller.abort();
+  }, [data, selection, selectedSeason, selectedEpisode, selectedSeasonInfo, type]);
+
+  const checking = mediaEntry?.selection !== selection;
+  const currentPlayback = checking ? null : mediaEntry?.playback;
   const availableSources = featureSources(currentPlayback).sort(
     (a, b) => qualityScore(a.quality) - qualityScore(b.quality),
   );
@@ -258,16 +236,15 @@ function MovieDetails() {
 
                     <select
                       value={selectedSeason}
-                      onChange={(e) =>
-                        setSelectedSeason(Number(e.target.value))
-                      }
+                      onChange={(e) => {
+                        setSelectedEpisode(1);
+                        setSelectedSeason(Number(e.target.value));
+                      }}
                       className="bg-stone-800 text-white px-4 py-2 rounded-lg border border-white/20"
                     >
-                      {data.seasons
-                        ?.filter((season) => season.season_number > 0)
-                        .map((season) => (
+                      {data.seasons?.map((season) => (
                           <option key={season.id} value={season.season_number}>
-                            فصل {season.season_number}
+                            {season.season_number === 0 ? "قسمت‌های ویژه" : `فصل ${season.season_number}`}
                           </option>
                         ))}
                     </select>
@@ -287,7 +264,7 @@ function MovieDetails() {
                       className="bg-stone-800 text-white px-4 py-2 rounded-lg border border-white/20"
                     >
                       {episodes.map((ep) => (
-                        <option key={ep.id} value={ep.episode_number}>
+                        <option key={ep.episode_number} value={ep.episode_number}>
                           قسمت {ep.episode_number}
                         </option>
                       ))}
@@ -309,8 +286,8 @@ function MovieDetails() {
               )}
               <div className="flex flex-wrap gap-3 mt-4">
                 <PlaybackPicker key={`${type}-${id}-${selectedSeason}-${selectedEpisode}`} sources={availableSources}
-                  subtitles={currentPlayback.subtitles} title={title} poster={backdropUrl}
-                  unavailable={catalogError ? "دریافت آرشیو ناموفق بود" : "فایل پخش در آرشیو پیدا نشد"} />
+                  subtitles={currentPlayback?.subtitles} title={title} poster={backdropUrl}
+                  unavailable={checking ? "در حال بررسی نسخه‌ها…" : mediaEntry?.error ? "دریافت آرشیو ناموفق بود" : "فایل پخش در آرشیو پیدا نشد"} />
 
                 {/* Watch Trailer Button */}
                 {trailerKey ? (

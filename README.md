@@ -62,6 +62,8 @@ Expected archive layout:
 
 The catalog is written atomically to `server/data/catalog.json`. The API reloads it when the file changes.
 
+Run `npm run index:hub` to refresh `server/data/hub-titles.json` from the publisher's public folder listings. Commit the refreshed title locations for Vercel. The match endpoint uses those locations to read the current files and qualities for the requested movie or TV episode. Shared movie folders are matched by filename and release year.
+
 Example cron entry, executed every ten minutes:
 
 ```cron
@@ -77,6 +79,7 @@ GET /api/catalog/movies
 GET /api/catalog/series
 GET /api/catalog/match?type=movie&title=Free%20Guy&year=2021
 GET /api/catalog/match?type=tv&title=Dark&year=2017
+GET /api/catalog/match?type=tv&title=Dark&year=2017&season=1&episode=2
 ```
 
 The match endpoint first compares a normalized title and then prefers the requested year. A title-only fallback is intentional because older archive folder names are not always aligned with the release year.

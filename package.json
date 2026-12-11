@@ -8,6 +8,7 @@
     "dev:full": "concurrently -k -n API,WEB -c magenta,cyan \"npm:server\" \"npm:dev\"",
     "server": "node server/index.js",
     "index:media": "node server/indexer/index.js",
+    "index:hub": "node server/indexer/index-hub.js",
     "start": "node server/index.js",
     "test": "node --test",
     "build": "vite build",
