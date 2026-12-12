@@ -102,6 +102,7 @@ function AppContent() {
 
         <Route path="/home" element={<Home />} />
         <Route path="/archive/:id?" element={<Archive />} />
+        <Route path="/watch/movie/:year/:title" element={<Archive />} />
         <Route path="/movies" element={<PageMovies />} />
         <Route path="/series" element={<PageSeries />} />
 
